@@ -1,6 +1,6 @@
-
 package com.jcaa.usersmanagement;
 
+import com.jcaa.usersmanagement.infrastructure.adapter.report.ReportExportService;
 import com.jcaa.usersmanagement.infrastructure.config.DependencyContainer;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.UserManagementCli;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.io.ConsoleIO;
@@ -21,7 +21,9 @@ public final class Main {
       new UserManagementCli(
           container.userController(),
           container.movieController(),
-          new ConsoleIO(scanner, System.out))
+          new ConsoleIO(scanner, System.out),
+          new ReportExportService(),
+          container.emailSender())
           .start();
     }
   }

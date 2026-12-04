@@ -1,4 +1,3 @@
-
 package com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.menu;
 
 import java.util.Optional;
@@ -20,6 +19,11 @@ public enum MenuOption {
   CREATE_MOVIE(9, "Create movie"),
   UPDATE_MOVIE(10, "Update movie"),
   DELETE_MOVIE(11, "Delete movie"),
+  SEARCH_MOVIE_TITLE(12, "Search movies by title"),
+  SEARCH_MOVIE_GENRE(13, "Search movies by genre"),
+  SEARCH_MOVIE_RATING(14, "Search movies by age rating"),
+  SEARCH_MOVIE_COUNTRY(15, "Search movies by country"),
+  COUNT_MOVIES_COUNTRY(16, "Count movies by country"),
   EXIT(0, "Exit");
 
   private final int number;

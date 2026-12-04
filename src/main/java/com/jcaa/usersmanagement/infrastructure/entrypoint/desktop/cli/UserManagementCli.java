@@ -1,6 +1,7 @@
-
 package com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli;
 
+import com.jcaa.usersmanagement.application.port.out.EmailSenderPort;
+import com.jcaa.usersmanagement.infrastructure.adapter.report.ReportExportService;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.CreateMovieHandler;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.CreateUserHandler;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.DeleteMovieHandler;
@@ -10,6 +11,7 @@ import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.Fi
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.ListMoviesHandler;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.ListUsersHandler;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.LoginHandler;
+import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.MovieQueriesHandler;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.OperationHandler;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.UpdateMovieHandler;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.cli.handler.UpdateUserHandler;
@@ -38,6 +40,8 @@ public final class UserManagementCli {
   private final UserController userController;
   private final MovieController movieController;
   private final ConsoleIO console;
+  private final ReportExportService reportExportService;
+  private final EmailSenderPort emailSender;
 
   public void start() {
     console.println(BANNER);
@@ -71,7 +75,15 @@ public final class UserManagementCli {
   private void executeHandler(
       final Map<MenuOption, OperationHandler> handlers, final MenuOption option) {
     try {
-      handlers.get(option).handle();
+      final OperationHandler handler = handlers.get(option);
+
+      if (handler == null) {
+        console.println("  This menu option is not available.");
+        return;
+      }
+
+      handler.handle();
+
     } catch (final ConstraintViolationException exception) {
       console.println("  Validation errors:");
       exception.getConstraintViolations()
@@ -107,7 +119,23 @@ public final class UserManagementCli {
         Map.entry(MenuOption.UPDATE_MOVIE,
             new UpdateMovieHandler(movieController, console, moviePrinter)),
         Map.entry(MenuOption.DELETE_MOVIE,
-            new DeleteMovieHandler(movieController, console)));
+            new DeleteMovieHandler(movieController, console)),
+
+        Map.entry(MenuOption.SEARCH_MOVIE_TITLE,
+            new MovieQueriesHandler(movieController, console, reportExportService,
+                emailSender, MovieQueriesHandler.QueryType.TITLE)),
+        Map.entry(MenuOption.SEARCH_MOVIE_GENRE,
+            new MovieQueriesHandler(movieController, console, reportExportService,
+                emailSender, MovieQueriesHandler.QueryType.GENRE)),
+        Map.entry(MenuOption.SEARCH_MOVIE_RATING,
+            new MovieQueriesHandler(movieController, console, reportExportService,
+                emailSender, MovieQueriesHandler.QueryType.AGE_RATING)),
+        Map.entry(MenuOption.SEARCH_MOVIE_COUNTRY,
+            new MovieQueriesHandler(movieController, console, reportExportService,
+                emailSender, MovieQueriesHandler.QueryType.COUNTRY)),
+        Map.entry(MenuOption.COUNT_MOVIES_COUNTRY,
+            new MovieQueriesHandler(movieController, console, reportExportService,
+                emailSender, MovieQueriesHandler.QueryType.COUNT_BY_COUNTRY)));
   }
 
   private void printMenu() {

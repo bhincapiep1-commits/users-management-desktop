@@ -9,6 +9,7 @@ import com.jcaa.usersmanagement.application.port.in.GetAllUsersUseCase;
 import com.jcaa.usersmanagement.application.port.in.GetMovieByIdUseCase;
 import com.jcaa.usersmanagement.application.port.in.GetUserByIdUseCase;
 import com.jcaa.usersmanagement.application.port.in.LoginUseCase;
+import com.jcaa.usersmanagement.application.port.in.MovieQueriesUseCase;
 import com.jcaa.usersmanagement.application.port.in.UpdateMovieUseCase;
 import com.jcaa.usersmanagement.application.port.in.UpdateUserUseCase;
 import com.jcaa.usersmanagement.application.service.CreateMovieService;
@@ -21,19 +22,20 @@ import com.jcaa.usersmanagement.application.service.GetAllUsersService;
 import com.jcaa.usersmanagement.application.service.GetMovieByIdService;
 import com.jcaa.usersmanagement.application.service.GetUserByIdService;
 import com.jcaa.usersmanagement.application.service.LoginService;
+import com.jcaa.usersmanagement.application.service.MovieQueriesService;
 import com.jcaa.usersmanagement.application.service.UpdateMovieService;
 import com.jcaa.usersmanagement.application.service.UpdateUserService;
 import com.jcaa.usersmanagement.infrastructure.adapter.email.JavaMailEmailSenderAdapter;
 import com.jcaa.usersmanagement.infrastructure.adapter.email.SmtpConfig;
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.config.DatabaseConfig;
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.config.DatabaseConnectionFactory;
+import com.jcaa.usersmanagement.infrastructure.adapter.persistence.repository.MovieQueriesRepositoryMySQL;
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.repository.MovieRepositoryMySQL;
 import com.jcaa.usersmanagement.infrastructure.adapter.persistence.repository.UserRepositoryMySQL;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.controller.MovieController;
 import com.jcaa.usersmanagement.infrastructure.entrypoint.desktop.controller.UserController;
-
-import java.sql.Connection;
 import jakarta.validation.Validator;
+import java.sql.Connection;
 
 public final class DependencyContainer {
 
@@ -52,6 +54,7 @@ public final class DependencyContainer {
 
   private final UserController userController;
   private final MovieController movieController;
+  private final JavaMailEmailSenderAdapter emailSender;
 
   public DependencyContainer() {
     final AppProperties properties = new AppProperties();
@@ -59,22 +62,29 @@ public final class DependencyContainer {
     final Connection connection = buildDatabaseConnection(properties);
     final UserRepositoryMySQL userRepository = new UserRepositoryMySQL(connection);
     final MovieRepositoryMySQL movieRepository = new MovieRepositoryMySQL(connection);
+    final MovieQueriesRepositoryMySQL movieQueriesRepository =
+        new MovieQueriesRepositoryMySQL(connection);
 
-    final JavaMailEmailSenderAdapter emailSender =
+    this.emailSender =
         new JavaMailEmailSenderAdapter(buildSmtpConfig(properties));
-    final EmailNotificationService emailNotification = new EmailNotificationService(emailSender);
+    final EmailNotificationService emailNotification =
+        new EmailNotificationService(emailSender);
 
     final Validator validator = ValidatorProvider.buildValidator();
 
     final CreateUserUseCase createUserUseCase =
         new CreateUserService(userRepository, userRepository, emailNotification, validator);
     final UpdateUserUseCase updateUserUseCase =
-        new UpdateUserService(userRepository, userRepository, userRepository, emailNotification, validator);
+        new UpdateUserService(
+            userRepository, userRepository, userRepository, emailNotification, validator);
     final DeleteUserUseCase deleteUserUseCase =
         new DeleteUserService(userRepository, userRepository, validator);
-    final GetUserByIdUseCase getUserByIdUseCase = new GetUserByIdService(userRepository, validator);
-    final GetAllUsersUseCase getAllUsersUseCase = new GetAllUsersService(userRepository);
-    final LoginUseCase loginUseCase = new LoginService(userRepository, validator);
+    final GetUserByIdUseCase getUserByIdUseCase =
+        new GetUserByIdService(userRepository, validator);
+    final GetAllUsersUseCase getAllUsersUseCase =
+        new GetAllUsersService(userRepository);
+    final LoginUseCase loginUseCase =
+        new LoginService(userRepository, validator);
 
     this.userController =
         new UserController(
@@ -95,6 +105,8 @@ public final class DependencyContainer {
         new GetMovieByIdService(movieRepository, validator);
     final GetAllMoviesUseCase getAllMoviesUseCase =
         new GetAllMoviesService(movieRepository);
+    final MovieQueriesUseCase movieQueriesUseCase =
+        new MovieQueriesService(movieQueriesRepository);
 
     this.movieController =
         new MovieController(
@@ -102,7 +114,8 @@ public final class DependencyContainer {
             updateMovieUseCase,
             deleteMovieUseCase,
             getMovieByIdUseCase,
-            getAllMoviesUseCase);
+            getAllMoviesUseCase,
+            movieQueriesUseCase);
   }
 
   public UserController userController() {
@@ -111,6 +124,10 @@ public final class DependencyContainer {
 
   public MovieController movieController() {
     return movieController;
+  }
+
+  public JavaMailEmailSenderAdapter emailSender() {
+    return emailSender;
   }
 
   private static Connection buildDatabaseConnection(final AppProperties properties) {

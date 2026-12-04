@@ -7,8 +7,13 @@ import lombok.extern.java.Log;
 
 import javax.mail.*;
 import javax.mail.internet.InternetAddress;
+import javax.mail.internet.MimeBodyPart;
 import javax.mail.internet.MimeMessage;
+import javax.mail.internet.MimeMultipart;
+import java.io.IOException;
 import java.io.UnsupportedEncodingException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Properties;
 import java.util.logging.Level;
 
@@ -45,14 +50,53 @@ public final class JavaMailEmailSenderAdapter implements EmailSenderPort {
     }
   }
 
+  @Override
+  public void sendWithAttachment(
+      final EmailDestinationModel destination, final Path attachmentPath) {
+
+    if (attachmentPath == null
+        || !Files.isRegularFile(attachmentPath)
+        || !Files.isReadable(attachmentPath)) {
+      throw new EmailSenderException(
+          "El archivo adjunto no existe o no se puede leer: " + attachmentPath);
+    }
+
+    try {
+      final MimeMessage message = buildMessage(destination);
+
+      final MimeBodyPart bodyPart = new MimeBodyPart();
+      bodyPart.setContent(destination.getBody(), CONTENT_TYPE_HTML);
+
+      final MimeBodyPart attachmentPart = new MimeBodyPart();
+      attachmentPart.attachFile(attachmentPath.toFile());
+
+      final MimeMultipart multipart = new MimeMultipart();
+      multipart.addBodyPart(bodyPart);
+      multipart.addBodyPart(attachmentPart);
+
+      message.setContent(multipart);
+      message.saveChanges();
+
+      Transport.send(message);
+      log.log(Level.INFO, SENDER_EMAIL_LOG, destination.getDestinationEmail());
+
+    } catch (final MessagingException | IOException exception) {
+      throw EmailSenderException.becauseSmtpFailed(
+          destination.getDestinationEmail(), exception.getMessage());
+    }
+  }
+
   private MimeMessage buildMessage(final EmailDestinationModel destination)
       throws MessagingException, UnsupportedEncodingException {
+
     final MimeMessage message = new MimeMessage(mailSession);
     message.setFrom(new InternetAddress(fromAddress, fromName, CHARSET_UTF8));
     message.addRecipient(
         Message.RecipientType.TO,
         new InternetAddress(
-            destination.getDestinationEmail(), destination.getDestinationName(), CHARSET_UTF8));
+            destination.getDestinationEmail(),
+            destination.getDestinationName(),
+            CHARSET_UTF8));
     message.setSubject(destination.getSubject(), CHARSET_UTF8);
     message.setContent(destination.getBody(), CONTENT_TYPE_HTML);
     return message;
