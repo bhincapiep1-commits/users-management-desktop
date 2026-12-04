@@ -1,0 +1,12 @@
+db.host=YOUR_DATABASE_HOST
+db.port=3306
+db.name=YOUR_DATABASE_NAME
+db.username=YOUR_DATABASE_USER
+db.password=YOUR_DATABASE_PASSWORD
+
+smtp.host=smtp.gmail.com
+smtp.port=587
+smtp.username=YOUR_GMAIL_ADDRESS
+smtp.password=YOUR_GOOGLE_APP_PASSWORD
+smtp.from.address=YOUR_GMAIL_ADDRESS
+smtp.from.name=App Cine
